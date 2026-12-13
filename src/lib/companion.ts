@@ -6,7 +6,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import { z } from 'zod'
 import { buildSystemPrompt } from './prompt'
-import { chat, type OllamaMessage } from './ollama'
+import { chat, type LlmMessage } from './ai-server'
 import { formatLore, loreReady, searchLore } from './lore'
 import { formatResults, searchEnabled, webSearch } from './search'
 import {
@@ -21,6 +21,8 @@ import { EMOTIONS, type ChatMessage, type CompanionState, type Emotion, type Pub
 
 const HISTORY_LIMIT = 24
 const MEMORY_LIMIT = 40
+/** Lowest lore-search cosine score passed to the model as context (Qwen3-Embedding scale). */
+const LORE_MIN_SCORE = 0.5
 
 const reactionCache = new Map<string, Emotion[]>()
 
@@ -124,15 +126,16 @@ export async function runTurn(state: CompanionState, message: string | null): Pr
   if (message) {
     try {
       const hits = await searchLore(message, 5)
-      lore = formatLore(hits.filter(h => h.score > 0.45))
+      // Qwen3-Embedding cosine (2026-12-12): lore questions scored 0.62-0.77, off-topic ones 0.33-0.41.
+      lore = formatLore(hits.filter(h => h.score > LORE_MIN_SCORE))
     } catch {
       lore = ''
     }
   }
 
   const system = buildSystemPrompt(state, { lore, searchEnabled: canSearch, idle: !message, now })
-  const history: OllamaMessage[] = state.history.slice(-HISTORY_LIMIT).map(m => ({ role: m.role, content: m.content }))
-  const messages: OllamaMessage[] = [{ role: 'system', content: system }, ...history]
+  const history: LlmMessage[] = state.history.slice(-HISTORY_LIMIT).map(m => ({ role: m.role, content: m.content }))
+  const messages: LlmMessage[] = [{ role: 'system', content: system }, ...history]
   if (message) messages.push({ role: 'user', content: message })
   else messages.push({ role: 'user', content: '(no message — share how you feel right now, in one or two sentences)' })
 
@@ -143,7 +146,7 @@ export async function runTurn(state: CompanionState, message: string | null): Pr
   if (parsed.tool?.name === 'web_search' && canSearch && message) {
     searched = parsed.tool.query
     const results = await webSearch(parsed.tool.query, 5)
-    const followUp: OllamaMessage[] = [
+    const followUp: LlmMessage[] = [
       ...messages,
       { role: 'assistant', content: JSON.stringify({ reply: parsed.reply, emotion: parsed.emotion, tool: parsed.tool }) },
       {

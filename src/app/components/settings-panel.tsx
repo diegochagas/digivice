@@ -9,7 +9,7 @@ export type ScreenStyle = 'pixel' | 'art'
 interface SettingsPanelProps {
   state: PublicState
   lang: Lang
-  ollama: boolean
+  aiServer: boolean
   screenStyle: ScreenStyle
   onScreenStyle: (s: ScreenStyle) => void
   onLang: (l: Lang) => void
@@ -28,7 +28,7 @@ function ScreenStylePicker({ value, lang, onChange }: { value: ScreenStyle; lang
   )
 }
 
-export function SettingsPanel({ state, lang, ollama, screenStyle, onScreenStyle, onLang, onReset }: SettingsPanelProps) {
+export function SettingsPanel({ state, lang, aiServer, screenStyle, onScreenStyle, onLang, onReset }: SettingsPanelProps) {
   return (
     <section className="panel w-full p-3 flex flex-col gap-3 text-sm">
       <div className="font-semibold">{t(lang, 'settings')}</div>
@@ -43,7 +43,7 @@ export function SettingsPanel({ state, lang, ollama, screenStyle, onScreenStyle,
       <div className="text-xs text-slate-400 flex flex-col gap-1">
         <span>{t(lang, 'lore')}: {state.loreReady ? t(lang, 'ready') : t(lang, 'missing')}</span>
         <span>{t(lang, 'web')}: {state.searchEnabled ? t(lang, 'on') : t(lang, 'off')}</span>
-        <span>Ollama: {ollama ? 'ok' : 'offline'}</span>
+        <span>{t(lang, 'aiServer')}: {aiServer ? 'ok' : 'offline'}</span>
         <span>🍖 {state.stats.meals} · ⚽ {state.stats.plays} · 💬 {state.stats.chats}</span>
       </div>
       <button className="btn text-xs self-start text-red-300" onClick={() => { if (confirm(t(lang, 'resetConfirm'))) onReset() }}>

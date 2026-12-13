@@ -4,10 +4,13 @@
  *
  *   node scripts/build-lore-index.mjs [--refetch] [--limit N]
  *
- * Reads OLLAMA_URL / EMBED_MODEL / DATA_DIR from .env. Raw page text is cached
+ * Reads AI_SERVER_URL / EMBED_MODEL / DATA_DIR from .env (embeddings via the AI
+ * server's OpenAI-compatible /v1/embeddings; Qwen3-Embedding, 1024 dims). Raw page text is cached
  * under $DATA_DIR/lore/pages/ so re-runs only re-embed. Output:
  *   $DATA_DIR/lore/chunks.json  { dims, model, builtAt, chunks: [{title,url,text}] }
  *   $DATA_DIR/lore/vectors.f32  Float32Array rows matching chunks
+ * Both are written to .tmp files and renamed at the end, so a failed run keeps the old index.
+ * Documents are embedded as-is: the Qwen3-Embedding instruction goes on queries only (src/lib/lore.ts).
  *
  * Zero npm dependencies: plain fetch + fs.
  */
@@ -17,7 +20,7 @@ import { fileURLToPath } from 'url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const env = await loadEnv(path.join(root, '.env'))
-const OLLAMA_URL = need('OLLAMA_URL')
+const AI_SERVER_URL = need('AI_SERVER_URL').replace(/\/+$/, '').replace(/\/v1$/, '')
 const EMBED_MODEL = need('EMBED_MODEL')
 const DATA_DIR = path.resolve(root, need('DATA_DIR'))
 const LORE_DIR = path.join(DATA_DIR, 'lore')
@@ -199,14 +202,8 @@ const BATCH = 32
 let dims = 0
 const vectors = []
 for (let i = 0; i < chunks.length; i += BATCH) {
-  const batch = chunks.slice(i, i + BATCH).map(c => `search_document: ${c.title}\n${c.text}`)
-  const res = await fetch(`${OLLAMA_URL}/api/embed`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: EMBED_MODEL, input: batch, truncate: true }),
-  })
-  if (!res.ok) throw new Error(`embed failed: ${res.status} ${await res.text()}`)
-  const { embeddings } = await res.json()
+  const batch = chunks.slice(i, i + BATCH).map(c => `${c.title}\n${c.text}`)
+  const embeddings = await embedBatch(batch)
   dims = embeddings[0].length
   vectors.push(...embeddings)
   process.stdout.write(`\r  embedded: ${Math.min(i + BATCH, chunks.length)}/${chunks.length}   `)
@@ -215,13 +212,29 @@ console.log()
 
 const flat = new Float32Array(chunks.length * dims)
 vectors.forEach((v, i) => flat.set(v, i * dims))
-await fs.writeFile(path.join(LORE_DIR, 'vectors.f32'), Buffer.from(flat.buffer))
-await fs.writeFile(path.join(LORE_DIR, 'chunks.json'), JSON.stringify({
+await fs.writeFile(path.join(LORE_DIR, 'vectors.f32.tmp'), Buffer.from(flat.buffer))
+await fs.writeFile(path.join(LORE_DIR, 'chunks.json.tmp'), JSON.stringify({
   dims, model: EMBED_MODEL, builtAt: new Date().toISOString(), chunks,
 }))
+await fs.rename(path.join(LORE_DIR, 'vectors.f32.tmp'), path.join(LORE_DIR, 'vectors.f32'))
+await fs.rename(path.join(LORE_DIR, 'chunks.json.tmp'), path.join(LORE_DIR, 'chunks.json'))
 console.log(`  wrote ${LORE_DIR}/chunks.json and vectors.f32 (${dims} dims)`)
 
 // ---------------------------------------------------------------------------
+/** POST one batch to /v1/embeddings; one retry after 5 s (model still loading, or a timed-out request). */
+async function embedBatch(input, attempt = 1) {
+  const res = await fetch(`${AI_SERVER_URL}/v1/embeddings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: EMBED_MODEL, input }),
+    // A batch of 32 takes ~2 s on the server CPU; a hung connection must not stall the build.
+    signal: AbortSignal.timeout(120_000),
+  }).catch(err => ({ ok: false, status: 0, text: async () => String(err) }))
+  if (res.ok) return (await res.json()).data.sort((a, b) => a.index - b.index).map(d => d.embedding)
+  if (attempt < 2) return sleep(5000).then(() => embedBatch(input, attempt + 1))
+  throw new Error(`embed failed at ${AI_SERVER_URL}/v1/embeddings: ${res.status} ${await res.text()}`)
+}
+
 function need(key) {
   const v = process.env[key] ?? env[key]
   if (!v) {
