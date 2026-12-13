@@ -4,7 +4,7 @@ import { readState, updateState, writeState } from '@/lib/store'
 import { advance, applyAction, checkEvolution, getLine, listLines, newState } from '@/lib/state'
 import { toPublic } from '@/lib/companion'
 import { PERSONAS } from '@/lib/personas'
-import { ollamaReachable } from '@/lib/ollama'
+import { aiServerReachable } from '@/lib/ai-server'
 import { applyQuestAction, QUEST_ACTION_NAMES, questActionOptions, type QuestAction } from '@/lib/quests/actions'
 import type { CompanionState } from '@/lib/types'
 
@@ -16,12 +16,12 @@ export async function GET() {
     return NextResponse.json({
       state: null,
       lines: listLines().map(l => ({ ...l, persona: PERSONAS[l.crest] ?? null })),
-      ollama: await ollamaReachable(),
+      aiServer: await aiServerReachable(),
     })
   }
   const advanced = advance(current)
   if (advanced !== current) await writeState(advanced)
-  return NextResponse.json({ state: await toPublic(advanced), ollama: await ollamaReachable() })
+  return NextResponse.json({ state: await toPublic(advanced), aiServer: await aiServerReachable() })
 }
 
 const careOptions = [

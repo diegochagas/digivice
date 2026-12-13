@@ -1,6 +1,6 @@
 # Digivice — rules for agents
 
-Local-AI Digimon partner (Next.js 14, TypeScript, Tailwind, zod, Ollama) with a
+Local-AI Digimon partner (Next.js 14, TypeScript, Tailwind, zod, self-hosted OpenAI-compatible AI server) with a
 Habitica-style quest layer: habits, dailies and to-dos feed the partner's bond,
 happiness and crest streaks. Single user, state in a JSON file, no database.
 
@@ -15,7 +15,7 @@ surrounding style (2 spaces, no semicolons, single quotes).
   `complexity` and `max-lines-per-function` are warnings until `pixel-anim.ts`, `pixel-digimon.tsx`
   and `page.tsx` are split; new code must not add warnings.
 - One responsibility per module. Layout: `src/app/` (pages, API routes, components),
-  `src/lib/` (pet state machine, prompt, Ollama/SearXNG wrappers), `src/lib/quests/`
+  `src/lib/` (pet state machine, prompt, AI server/SearXNG wrappers), `src/lib/quests/`
   (pure quest engine: types, dates, scoring, rollover, rewards, streak gate, migrate,
   actions reducer), `tests/` (Vitest), `e2e/` (Playwright), `scripts/` (gate + asset tools).
 - Names specific and searchable (<5 grep hits). Banned: `data`, `handler`, `utils`, `Manager`, `Service`.
@@ -23,15 +23,15 @@ surrounding style (2 spaces, no semicolons, single quotes).
 - Early returns, max 2 nested levels. Extract duplicated logic the second time it appears.
 - Errors include the offending value and the expected shape.
 - Comments: keep the ones you find. Write WHY. Docstring + one example on public functions.
-- Third-party libs stay behind thin wrappers: `src/lib/ollama.ts`, `src/lib/search.ts`, `src/lib/store.ts`.
+- Third-party libs stay behind thin wrappers: `src/lib/ai-server.ts`, `src/lib/search.ts`, `src/lib/store.ts`.
   Tests use the pure functions with fixtures (`tests/fixtures.ts`), never a live model.
 - Quest engine rules: `src/lib/quests/*` never imports `src/lib/state.ts` (state.ts imports the
   gate and rollover, so the other direction would be a cycle). Every function takes `now` as a
   parameter with `Date.now()` as default, so tests pin the clock.
 - Defensive code this repo needs (flag anything else instead of adding it silently):
-  per-request timeout and one retry on connection error for Ollama/SearXNG; schema-validate
+  per-request timeout and one retry on connection error for the AI server/SearXNG; schema-validate
   every model output (`replySchema` in companion.ts, keep the plain-text fallback); clear
-  fallback when Ollama is down (the pet still ticks, quests still work).
+  fallback when the AI server is down (the pet still ticks, quests still work).
 - State file changes bump `version` and get a migration in `src/lib/quests/migrate.ts` plus a test.
 
 ## Testing and shipping (dev-playbook)

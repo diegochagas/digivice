@@ -21,7 +21,7 @@ import type { Emotion, Lang, PublicState } from '@/lib/types'
 interface StateResponse {
   state: PublicState | null
   lines?: LineWithPersona[]
-  ollama: boolean
+  aiServer: boolean
 }
 
 const IDLE_REMARK_MS = 12 * 60_000
@@ -80,7 +80,7 @@ export default function Home() {
     try {
       const res = await fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const json = await res.json()
-      if (json.state) setData(d => ({ ollama: d?.ollama ?? true, ...d, state: json.state }))
+      if (json.state) setData(d => ({ aiServer: d?.aiServer ?? true, ...d, state: json.state }))
       if (json.error) setError(json.error)
       return json
     } finally {
@@ -103,7 +103,7 @@ export default function Home() {
         setReaction(null)
         return
       }
-      setData(d => ({ ollama: true, ...d, state: json.state }))
+      setData(d => ({ aiServer: true, ...d, state: json.state }))
       setBubble({
         text: json.reply,
         emotion: json.emotion,
@@ -250,7 +250,7 @@ export default function Home() {
 
       {error && (
         <div className="w-full text-xs text-red-300 bg-red-900/40 border border-red-500/40 rounded-lg px-3 py-2">
-          {error === 'network' || /ollama|fetch/i.test(error) ? t(lang, 'offline') : error}
+          {error === 'network' || /ai server|fetch/i.test(error) ? t(lang, 'offline') : error}
         </div>
       )}
 
@@ -280,7 +280,7 @@ export default function Home() {
         <SettingsPanel
           state={state}
           lang={lang}
-          ollama={data?.ollama ?? false}
+          aiServer={data?.aiServer ?? false}
           screenStyle={screenStyle}
           onScreenStyle={changeScreenStyle}
           onLang={changeLang}

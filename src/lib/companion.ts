@@ -6,7 +6,7 @@ import { promises as fs } from 'fs'
 import path from 'path'
 import { z } from 'zod'
 import { buildSystemPrompt } from './prompt'
-import { chat, type OllamaMessage } from './ollama'
+import { chat, type LlmMessage } from './ai-server'
 import { formatLore, loreReady, searchLore } from './lore'
 import { formatResults, searchEnabled, webSearch } from './search'
 import {
@@ -131,8 +131,8 @@ export async function runTurn(state: CompanionState, message: string | null): Pr
   }
 
   const system = buildSystemPrompt(state, { lore, searchEnabled: canSearch, idle: !message, now })
-  const history: OllamaMessage[] = state.history.slice(-HISTORY_LIMIT).map(m => ({ role: m.role, content: m.content }))
-  const messages: OllamaMessage[] = [{ role: 'system', content: system }, ...history]
+  const history: LlmMessage[] = state.history.slice(-HISTORY_LIMIT).map(m => ({ role: m.role, content: m.content }))
+  const messages: LlmMessage[] = [{ role: 'system', content: system }, ...history]
   if (message) messages.push({ role: 'user', content: message })
   else messages.push({ role: 'user', content: '(no message — share how you feel right now, in one or two sentences)' })
 
@@ -143,7 +143,7 @@ export async function runTurn(state: CompanionState, message: string | null): Pr
   if (parsed.tool?.name === 'web_search' && canSearch && message) {
     searched = parsed.tool.query
     const results = await webSearch(parsed.tool.query, 5)
-    const followUp: OllamaMessage[] = [
+    const followUp: LlmMessage[] = [
       ...messages,
       { role: 'assistant', content: JSON.stringify({ reply: parsed.reply, emotion: parsed.emotion, tool: parsed.tool }) },
       {

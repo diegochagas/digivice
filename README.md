@@ -1,7 +1,7 @@
 # Digivice
 
 A Digimon partner that lives in a Digivice on your phone or laptop screen,
-powered entirely by local AI. It has the personality of the Digimon you
+powered entirely by self-hosted AI. It has the personality of the Digimon you
 choose, feelings that drift with hunger, energy and happiness (Tamagotchi
 style), evolves as your bond grows, remembers things about you, keeps a
 Habitica-style quest list (habits, dailies, to-dos and rewards) whose
@@ -10,9 +10,9 @@ and knows Digimon lore from a local Wikimon index. On screen it animates as a 1-
 LCD sprite, in the spirit of the original virtual pets.
 
 This started as a static Digivice toy (the frame, the twelve crest evolution
-lines, the sprites and the evolution videos are still here) and now runs on
-the [mini-ai](https://github.com/diegochagas/mini-ai) local stack
-(Ollama + SearXNG).
+lines, the sprites and the evolution videos are still here). The models run on
+a home AI server that exposes an OpenAI-compatible API (llama-swap: a Qwen4
+chat model and Qwen3-Embedding), web search goes through SearXNG.
 
 > **Note:** this is no longer a static site. It has API routes and keeps
 > state on disk, so it needs a Node server (`npm start`) rather than a
@@ -25,10 +25,11 @@ the [mini-ai](https://github.com/diegochagas/mini-ai) local stack
 | `src/lib/state.ts` | Tamagotchi state machine: hunger/energy/happiness drift per hour, feed/play/sleep, bond XP and evolution thresholds |
 | `src/lib/personas.ts` | One personality profile per evolution line (crest) plus how the voice shifts per stage |
 | `src/lib/prompt.ts` | Builds the system prompt: persona + live condition + memories + open tasks + retrieved lore + strict JSON output format |
-| `src/lib/companion.ts` | One chat turn: lore retrieval, Ollama call, `web_search` / `quest_add` / `quest_done` / `remember` handling |
+| `src/lib/companion.ts` | One chat turn: lore retrieval, AI server call, `web_search` / `quest_add` / `quest_done` / `remember` handling |
 | `src/lib/quests/` | Pure quest engine: scoring, day rollover, rewards, crest streak gate, state migration, zod action reducer |
 | `src/lib/quest-prompt.ts` | The quest section of the system prompt (due dailies, habits, open to-dos, crest status) |
 | `src/lib/lore.ts` | Cosine search over the Wikimon index built by `scripts/build-lore-index.mjs` |
+| `src/lib/ai-server.ts` | Thin wrapper over the AI server's `/v1/chat/completions` (thinking off, `json_object` replies) and `/v1/embeddings` |
 | `src/app/api/state` | GET state (ticks time forward, runs the day rollover), POST care, quest and reward actions |
 | `src/app/api/chat` | POST `{ message }` (`null` = spontaneous feeling) |
 | `public/images/reactions/<form>/<emotion>.png` | Reaction sprites generated with Higgsfield (`scripts/gen-reactions.py`) |
@@ -84,9 +85,13 @@ is migrated on first read, old to-dos becoming untagged medium to-dos.
 ## Requirements
 
 - Node 20+
-- [Ollama](https://ollama.com/) reachable over HTTP with a chat model and an
-  embedding model pulled (the defaults in `.env.example` are `qwen3:8b` and
-  `nomic-embed-text`; an RTX 3050 6 GB runs `qwen3:8b` comfortably)
+- An OpenAI-compatible AI server (e.g. llama-swap / llama.cpp) reachable over
+  HTTP at `AI_SERVER_URL`, serving a chat model (`CHAT_MODEL`, default
+  `qwen4-35b-a3b`, called with `enable_thinking: false`) and an embedding model
+  (`EMBED_MODEL`, default `qwen3-embedding` = Qwen3-Embedding-0.6B, 1024 dims).
+  Lore queries get the Qwen3-Embedding instruction prefix; documents do not.
+  Changing the embedding model means rebuilding the index (`npm run lore:build`):
+  the app refuses an index whose vector size differs from the model's.
 - Optional: a [SearXNG](https://github.com/searxng/searxng) instance with the
   JSON format enabled, for web search (the mini-ai setup provides one)
 - Optional, for generating reaction art: the `higgsfield` CLI logged in, and
@@ -97,7 +102,7 @@ is migrated on first read, old to-dos becoming untagged medium to-dos.
 ```bash
 cp .env.example .env      # then edit the values
 npm install
-npm run lore:build        # fetches ~150 Wikimon pages and embeds them (a few minutes)
+npm run lore:build        # fetches ~150 Wikimon pages and embeds them on the AI server
 npm run build
 npm start                 # http://0.0.0.0:3030
 ```

@@ -2,11 +2,12 @@
  * Digimon lore retrieval over the index built by scripts/build-lore-index.mjs:
  *   $DATA_DIR/lore/chunks.json  — [{ title, url, text }]
  *   $DATA_DIR/lore/vectors.f32  — Float32Array, chunks × dims, row-major
+ * Documents are embedded as-is; queries get the Qwen3-Embedding instruction (embedQuery).
  */
 import { promises as fs } from 'fs'
 import path from 'path'
 import { getConfig } from './config'
-import { embed } from './ollama'
+import { embed, embedQuery } from './ai-server'
 
 interface Chunk {
   title: string
@@ -54,6 +55,12 @@ async function loadIndex(): Promise<Index | null> {
   return cache
 }
 
+/** The index and the query must come from the same embedding model (Qwen3-Embedding: 1024 dims). */
+export function assertSameDims(indexDims: number, queryDims: number): void {
+  if (indexDims === queryDims) return
+  throw new Error(`lore index has ${indexDims}-dim vectors but the embedding model returned ${queryDims}: rebuild it with npm run lore:build`)
+}
+
 export interface LoreHit extends Chunk {
   score: number
 }
@@ -62,7 +69,8 @@ export interface LoreHit extends Chunk {
 export async function searchLore(query: string, k = 5): Promise<LoreHit[]> {
   const index = await loadIndex()
   if (!index || index.chunks.length === 0) return []
-  const [q] = await embed([`search_query: ${query}`])
+  const [q] = await embed([embedQuery(query)])
+  assertSameDims(index.dims, q.length)
   let qNorm = 0
   for (const v of q) qNorm += v * v
   qNorm = Math.sqrt(qNorm) || 1

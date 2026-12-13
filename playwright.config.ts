@@ -6,7 +6,7 @@ const baseURL = process.env.BASE_URL ?? `http://localhost:${PORT}`
 const e2eEnv = {
   PORT: String(PORT),
   DATA_DIR: 'e2e/.data',
-  OLLAMA_URL: process.env.OLLAMA_URL ?? 'http://127.0.0.1:9', // unreachable on purpose: the flow never chats
+  AI_SERVER_URL: process.env.AI_SERVER_URL ?? 'http://127.0.0.1:9', // unreachable on purpose: the flow never chats
   CHAT_MODEL: 'test',
   EMBED_MODEL: 'test',
   SEARXNG_URL: '',
