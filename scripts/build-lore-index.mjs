@@ -221,12 +221,14 @@ await fs.rename(path.join(LORE_DIR, 'chunks.json.tmp'), path.join(LORE_DIR, 'chu
 console.log(`  wrote ${LORE_DIR}/chunks.json and vectors.f32 (${dims} dims)`)
 
 // ---------------------------------------------------------------------------
-/** POST one batch to /v1/embeddings; one retry after 5 s (the server may still be loading the model). */
+/** POST one batch to /v1/embeddings; one retry after 5 s (model still loading, or a timed-out request). */
 async function embedBatch(input, attempt = 1) {
   const res = await fetch(`${AI_SERVER_URL}/v1/embeddings`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: EMBED_MODEL, input }),
+    // A batch of 32 takes ~2 s on the server CPU; a hung connection must not stall the build.
+    signal: AbortSignal.timeout(120_000),
   }).catch(err => ({ ok: false, status: 0, text: async () => String(err) }))
   if (res.ok) return (await res.json()).data.sort((a, b) => a.index - b.index).map(d => d.embedding)
   if (attempt < 2) return sleep(5000).then(() => embedBatch(input, attempt + 1))
