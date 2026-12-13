@@ -21,6 +21,8 @@ import { EMOTIONS, type ChatMessage, type CompanionState, type Emotion, type Pub
 
 const HISTORY_LIMIT = 24
 const MEMORY_LIMIT = 40
+/** Lowest lore-search cosine score passed to the model as context (Qwen3-Embedding scale). */
+const LORE_MIN_SCORE = 0.5
 
 const reactionCache = new Map<string, Emotion[]>()
 
@@ -124,7 +126,8 @@ export async function runTurn(state: CompanionState, message: string | null): Pr
   if (message) {
     try {
       const hits = await searchLore(message, 5)
-      lore = formatLore(hits.filter(h => h.score > 0.45))
+      // Qwen3-Embedding cosine (2026-12-12): lore questions scored 0.62-0.77, off-topic ones 0.33-0.41.
+      lore = formatLore(hits.filter(h => h.score > LORE_MIN_SCORE))
     } catch {
       lore = ''
     }
