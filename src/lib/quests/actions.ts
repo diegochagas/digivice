@@ -8,7 +8,7 @@ import { scoreHabit, toggleQuest } from './scoring'
 import { DIFFICULTIES, newQuest, QUEST_KINDS, type Weekday } from './types'
 
 const weekdaySchema = z.number().int().min(0).max(6) as z.ZodType<Weekday>
-const crestSchema = z.string().max(30).transform(normalizeCrest).refine(c => c !== null, { message: 'unknown crest: expected a crest name from crests.json' }).nullable().optional()
+const crestSchema = z.string().max(30).transform(normalizeCrest).refine(c => c !== null, { error: 'unknown crest: expected a crest name from crests.json' }).nullable().optional()
 
 export const questDraftSchema = z.object({
   kind: z.enum(QUEST_KINDS),

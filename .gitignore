@@ -18,3 +18,6 @@ tsconfig.tsbuildinfo
 /playwright-report/
 /test-results/
 /coverage/
+
+# Next 16 writes it on build/dev/typegen with imports into .next/types (scripts/check runs `next typegen` first)
+next-env.d.ts

@@ -1,6 +1,6 @@
 # Digivice — rules for agents
 
-Local-AI Digimon partner (Next.js 14, TypeScript, Tailwind, zod, self-hosted OpenAI-compatible AI server) with a
+Local-AI Digimon partner (Next.js 16, React 19, TypeScript, Tailwind, zod, self-hosted OpenAI-compatible AI server) with a
 Habitica-style quest layer: habits, dailies and to-dos feed the partner's bond,
 happiness and crest streaks. Single user, state in a JSON file, no database.
 

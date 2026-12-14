@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: { unoptimized: true },
-  // Runs src/instrumentation.ts at boot (config validation). Stable from Next 15.
-  experimental: { instrumentationHook: true },
+  // src/instrumentation.ts (config validation at boot) runs without a flag since Next 15;
+  // the old experimental.instrumentationHook option was removed.
 };
 
 export default nextConfig;

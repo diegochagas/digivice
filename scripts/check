@@ -2,8 +2,10 @@
 # scripts/check: the single gate (pre-push hook + CI). Fast first, slow last.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Next 16: next-env.d.ts and .next/types are generated, so tsc needs them first.
+npx next typegen
 npx tsc --noEmit
-npx eslint . --ext .ts,.tsx,.mjs
+npx eslint .
 npx vitest run
 npx next build
 # Report only: the Python sprite scripts predate the limits (see AGENTS.md).
