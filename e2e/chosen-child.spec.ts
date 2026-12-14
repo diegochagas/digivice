@@ -26,7 +26,10 @@ test('a chosen child adds a daily, completes it and earns Bits', async ({ page, 
   expect(res?.status()).toBeLessThan(400)
 
   const choose = page.getByRole('heading', { name: 'Choose your partner' })
-  if (await choose.isVisible().catch(() => false)) {
+  // The page renders after its first /api/state fetch; isVisible() does not wait, so wait for
+  // either screen first (with Next 16 the fetch lands after the check and the choice was skipped).
+  await expect(choose.or(page.getByText('Bits'))).toBeVisible()
+  if (await choose.isVisible()) {
     await shoot(page, 'choose', testInfo.project.name)
     await page.locator('button.btn-accent', { hasText: 'This one!' }).click()
   }
