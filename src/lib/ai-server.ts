@@ -47,7 +47,7 @@ export function embedQuery(question: string): string {
   return `${QUERY_INSTRUCTION}${question}`
 }
 
-/** Request body for /v1/chat/completions. Example: chatRequestBody('qwen4-35b-a3b', msgs, { json: true }). */
+/** Request body for /v1/chat/completions. Example: chatRequestBody('muse-glimmer-1.5-30b-low', msgs, { json: true }). */
 export function chatRequestBody(model: string, messages: LlmMessage[], opts: ChatOptions = {}): Record<string, unknown> {
   return {
     model,

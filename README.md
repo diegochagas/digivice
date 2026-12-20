@@ -87,7 +87,7 @@ is migrated on first read, old to-dos becoming untagged medium to-dos.
 - Node 20+
 - An OpenAI-compatible AI server (e.g. llama-swap / llama.cpp) reachable over
   HTTP at `AI_SERVER_URL`, serving a chat model (`CHAT_MODEL`, default
-  `qwen4-35b-a3b`, called with `enable_thinking: false`) and an embedding model
+  `muse-glimmer-1.5-30b-low`, called with `enable_thinking: false`) and an embedding model
   (`EMBED_MODEL`, default `qwen3-embedding` = Qwen3-Embedding-0.6B, 1024 dims).
   Lore queries get the Qwen3-Embedding instruction prefix; documents do not.
   Changing the embedding model means rebuilding the index (`npm run lore:build`):
